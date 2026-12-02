@@ -28,6 +28,7 @@ chrome.runtime.onMessage.addListener((msg, _s, reply) => {
   job.then(async (data) => {
     const n = data.trends.reduce((s, t) => s + ((t.posts || []).length), 0);
     const label = msg.action === "search" ? `搜尋「${msg.q}」` : `趨勢 ${data.trends.length} 個話題`;
+    if (msg.action === "search") chrome.storage.local.remove("draft_q").catch(() => {});
     const opened = await deliver("trends", label, data, `threads-${msg.action === "search" ? "search" : "trends"}-${stamp}.json`);
     reply({ ok: true, trends: data.trends.length, posts: n, opened });
   }).catch((e) => reply({ ok: false, error: String(e.message || e) })).finally(() => { busy = false; });
@@ -74,6 +75,7 @@ function banner(text, q, fin) {
 }
 function finishQ(q) {
   sessionStorage.removeItem(QKEY);
+  if (!q.stop) chrome.storage.local.remove("draft_acc").catch(() => {}); // 跑完就清掉輸入框，下次打開是空的
   const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-");
   const n = q.results.reduce((s, a) => s + a.posts.length, 0);
   deliver("accounts", `對標 ${q.results.length} 個帳號`, { source: "threads-topics-extension", kind: "accounts", fetched_at: new Date().toISOString(), accounts: q.results }, `threads-accounts-${stamp}.json`)

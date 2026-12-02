@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Threads 找話題｜結果</title>
+<style>
+  :root { --bg:#faf9f5; --card:#fff; --ink:#1f1e1d; --soft:#5c5850; --line:#e3dfd3; --clay:#b5532f; --clay-ink:#8f3d1f; --green-ink:#3d6b3a; --chip:#f0ede3; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.65 -apple-system, "PingFang TC", "Noto Sans TC", sans-serif; }
+  .wrap { width: min(94vw, 1080px); margin: 0 auto; padding: 28px 0 80px; }
+  header { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; justify-content: space-between; margin-bottom: 20px; }
+  h1 { font: 600 26px/1.3 "Noto Serif TC", "Songti TC", serif; margin: 0; }
+  h2 { font: 600 19px/1.4 "Noto Serif TC", "Songti TC", serif; margin: 36px 0 6px; }
+  .sub { color: var(--soft); font-size: 13.5px; margin: 0 0 12px; max-width: 72ch; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  button, select, input { font: inherit; padding: 7px 12px; border: 1px solid #c9c5b8; border-radius: 8px; background: #fff; color: var(--ink); }
+  button { cursor: pointer; } button.primary { background: var(--clay-ink); border-color: var(--clay-ink); color: #fff; }
+  .nums { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 8px 0 4px; }
+  .num { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  .num b { display: block; font: 600 28px/1.2 "Noto Serif TC", serif; } .num span { color: var(--soft); font-size: 13px; }
+  .tbl-wrap { overflow-x: auto; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--soft); font-weight: 500; font-size: 13px; white-space: nowrap; } tr:last-child td { border-bottom: 0; }
+  td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .meter { display: inline-block; height: 8px; border-radius: 4px; background: var(--clay); vertical-align: middle; margin-right: 8px; }
+  .cards { display: grid; gap: 12px; }
+  .card { display: grid; grid-template-columns: 92px 1fr; gap: 14px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  .mult { font: 600 26px/1.1 "Noto Serif TC", serif; color: var(--clay-ink); } .mult small { display: block; font: 12px/1.4 -apple-system, sans-serif; color: var(--soft); margin-top: 4px; }
+  .hook { font-size: 16px; margin: 4px 0 6px; max-width: 72ch; }
+  .meta { color: var(--soft); font-size: 13px; }
+  .chip { display: inline-block; padding: 1px 9px; border-radius: 999px; background: var(--chip); color: var(--ink); font-size: 12.5px; margin: 0 6px 4px 0; }
+  .chip.f { background: #f6e3da; color: var(--clay-ink); } .chip.t { background: #e4eee2; color: var(--green-ink); }
+  a { color: var(--clay-ink); }
+  details { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 16px; margin-bottom: 10px; }
+  summary { cursor: pointer; font-weight: 600; } summary span { font-weight: 400; color: var(--soft); font-size: 13px; margin-left: 8px; }
+  .note { color: var(--soft); font-size: 13.5px; max-width: 72ch; margin-top: 28px; border-top: 1px solid var(--line); padding-top: 14px; }
+  .empty { padding: 60px 0; text-align: center; color: var(--soft); }
+  #toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 8px 16px; border-radius: 8px; font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  #toast.on { opacity: 1; }
+  @media (max-width: 640px) { .card { grid-template-columns: 1fr; } }
+</style></head>
+<body><div class="wrap">
+  <header>
+    <div><h1 id="title">Threads 找話題</h1><p class="sub" id="when"></p></div>
+    <div class="bar">
+      <select id="pick" title="最近幾次的結果"></select>
+      <button id="copy" class="primary">複製給 AI</button>
+      <button id="md">下載整理好的文字檔</button>
+      <button id="raw">下載原始資料</button>
+    </div>
+  </header>
+  <main id="main"><div class="empty">還沒有結果。到 Threads 分頁點擴充套件圖示，跑一次就會出現在這裡。</div></main>
+</div><div id="toast"></div>
+<script src="analyse.js"></script><script src="report.js"></script>
+</body></html>

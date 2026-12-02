@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<style>
+  body { font: 14px/1.5 -apple-system, "PingFang TC", "Noto Sans TC", sans-serif; width: 300px; margin: 0; padding: 14px; color: #1f1e1d; background: #faf9f5; }
+  h1 { font-size: 15px; margin: 0 0 10px; }
+  button { display: block; width: 100%; margin: 6px 0; padding: 9px 10px; border: 1px solid #c9c5b8; border-radius: 8px; background: #fff; font: inherit; cursor: pointer; text-align: left; }
+  button.primary { background: #b5532f; border-color: #b5532f; color: #fff; }
+  button:disabled { opacity: .5; cursor: default; }
+  textarea { width: 100%; box-sizing: border-box; padding: 8px; border: 1px solid #c9c5b8; border-radius: 8px; font: inherit; margin-top: 12px; resize: vertical; }
+  input { width: 100%; box-sizing: border-box; padding: 8px; border: 1px solid #c9c5b8; border-radius: 8px; font: inherit; margin-top: 8px; }
+  #status { margin-top: 10px; min-height: 40px; color: #4d4a44; font-size: 13px; white-space: pre-wrap; }
+  small { color: #6b675f; display: block; margin-top: 8px; }
+</style></head>
+<body>
+  <h1>Threads 找話題</h1>
+  <button id="t" class="primary">抓趨勢清單（1 次讀取）</button>
+  <button id="tp">趨勢＋每個話題的貼文（約 16 次讀取，1–2 分鐘）</button>
+  <input id="q" placeholder="或輸入關鍵字，按 Enter 搜尋">
+  <textarea id="acc" rows="3" placeholder="對標帳號，一行一個（最多 12 個）&#10;例如 @someone"></textarea>
+  <button id="ab">對標這些帳號（每個約 30 篇，每個帳號 30–40 秒）</button>
+  <button id="last">看最近幾次的結果</button>
+  <div id="status">先打開並登入 threads.com 的分頁，再按按鈕。</div>
+  <small>只讀你登入後本來就看得到的頁面，跑完直接開一頁排好名的結果，資料只存在這台電腦，不會傳到任何地方。一天跑幾次就好。</small>
+  <script src="popup.js"></script>
+</body></html>

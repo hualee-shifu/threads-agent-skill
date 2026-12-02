@@ -1,25 +1,59 @@
 <!doctype html>
 <html lang="zh-Hant"><head><meta charset="utf-8">
 <style>
-  body { font: 14px/1.5 -apple-system, "PingFang TC", "Noto Sans TC", sans-serif; width: 300px; margin: 0; padding: 14px; color: #1f1e1d; background: #faf9f5; }
-  h1 { font-size: 15px; margin: 0 0 10px; }
-  button { display: block; width: 100%; margin: 6px 0; padding: 9px 10px; border: 1px solid #c9c5b8; border-radius: 8px; background: #fff; font: inherit; cursor: pointer; text-align: left; }
-  button.primary { background: #b5532f; border-color: #b5532f; color: #fff; }
-  button:disabled { opacity: .5; cursor: default; }
-  textarea { width: 100%; box-sizing: border-box; padding: 8px; border: 1px solid #c9c5b8; border-radius: 8px; font: inherit; margin-top: 12px; resize: vertical; }
-  input { width: 100%; box-sizing: border-box; padding: 8px; border: 1px solid #c9c5b8; border-radius: 8px; font: inherit; margin-top: 8px; }
-  #status { margin-top: 10px; min-height: 40px; color: #4d4a44; font-size: 13px; white-space: pre-wrap; }
-  small { color: #6b675f; display: block; margin-top: 8px; }
+  * { box-sizing: border-box; }
+  body { font: 14px/1.5 -apple-system, "PingFang TC", "Noto Sans TC", sans-serif; width: 340px; margin: 0; padding: 14px; color: #1f1e1d; background: #faf9f5; }
+  h1 { font-size: 16px; margin: 0 0 2px; }
+  .lead { color: #5c5850; font-size: 12.5px; margin: 0 0 10px; }
+  #status { padding: 8px 10px; border-radius: 8px; background: #f0ede3; color: #1f1e1d; font-size: 13px; white-space: pre-wrap; margin-bottom: 10px; }
+  #status.run { background: #1f1e1d; color: #faf9f5; } #status.bad { background: #f6dfd6; color: #7a2e12; }
+  section { background: #fff; border: 1px solid #e3dfd3; border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; }
+  h2 { font-size: 14px; margin: 0; } h2 b { color: #8f3d1f; margin-right: 4px; }
+  .hint { color: #5c5850; font-size: 12.5px; margin: 2px 0 8px; }
+  .row { display: flex; gap: 6px; } .row > * { flex: 1; }
+  button { padding: 8px 10px; border: 1px solid #c9c5b8; border-radius: 8px; background: #fff; color: #1f1e1d; font: inherit; cursor: pointer; }
+  button.primary { background: #8f3d1f; border-color: #8f3d1f; color: #fff; font-weight: 600; }
+  button small { display: block; font-weight: 400; font-size: 11.5px; opacity: .85; }
+  button:disabled { opacity: .45; cursor: default; }
+  button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid #8f3d1f; outline-offset: 1px; }
+  input, textarea { width: 100%; padding: 8px; border: 1px solid #c9c5b8; border-radius: 8px; font: inherit; background: #fff; color: #1f1e1d; }
+  textarea { resize: vertical; margin-bottom: 6px; display: block; }
+  #q { flex: 3; } #qb { flex: 1; }
+  #ab { width: 100%; }
+  #last { width: 100%; background: none; border: 0; color: #8f3d1f; text-decoration: underline; padding: 6px; }
+  .foot { color: #5c5850; font-size: 12px; margin: 4px 0 0; }
 </style></head>
 <body>
   <h1>Threads 找話題</h1>
-  <button id="t" class="primary">抓趨勢清單（1 次讀取）</button>
-  <button id="tp">趨勢＋每個話題的貼文（約 16 次讀取，1–2 分鐘）</button>
-  <input id="q" placeholder="或輸入關鍵字，按 Enter 搜尋">
-  <textarea id="acc" rows="3" placeholder="對標帳號，一行一個（最多 12 個）&#10;例如 @someone"></textarea>
-  <button id="ab">對標這些帳號（每個約 30 篇，每個帳號 30–40 秒）</button>
-  <button id="last">看最近幾次的結果</button>
-  <div id="status">先打開並登入 threads.com 的分頁，再按按鈕。</div>
-  <small>只讀你登入後本來就看得到的頁面，跑完直接開一頁排好名的結果，資料只存在這台電腦，不會傳到任何地方。一天跑幾次就好。</small>
+  <p class="lead">三種用法，挑一個。跑完會自動開一頁排好名的結果。</p>
+  <div id="status">檢查 Threads 分頁中…</div>
+
+  <section>
+    <h2><b>1</b>今天在紅什麼</h2>
+    <p class="hint">讀 Threads 的趨勢話題。</p>
+    <div class="row">
+      <button id="t">只看話題清單<small>幾秒</small></button>
+      <button id="tp" class="primary">話題＋熱門貼文<small>約 1–2 分鐘</small></button>
+    </div>
+  </section>
+
+  <section>
+    <h2><b>2</b>查一個關鍵字</h2>
+    <p class="hint">看這個詞底下讚數最高的貼文。</p>
+    <div class="row">
+      <input id="q" placeholder="例如 AI 剪輯" aria-label="關鍵字">
+      <button id="qb" class="primary">搜尋</button>
+    </div>
+  </section>
+
+  <section>
+    <h2><b>3</b>對標帳號</h2>
+    <p class="hint">找出每個帳號遠超自己平常表現的貼文。</p>
+    <textarea id="acc" rows="6" placeholder="一行一個，最多 12 個，有沒有 @ 都可以&#10;填到一半切走也會留著" aria-label="對標帳號"></textarea>
+    <button id="ab" class="primary">開始對標<small>每個帳號約 30–40 秒，分頁會自己換頁</small></button>
+  </section>
+
+  <button id="last">看之前跑過的結果</button>
+  <p class="foot">只讀你登入後本來就看得到的頁面；資料只存在這台電腦。一天跑幾次就好。</p>
   <script src="popup.js"></script>
 </body></html>

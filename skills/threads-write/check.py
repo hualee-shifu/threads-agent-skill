@@ -24,7 +24,7 @@ def check(text, formulas, lib):
     if not hook: return ["空的"], [], []
     if len(text) > LIMIT: hard.append(f"{len(text)} 字元，超過一則 {LIMIT} 的上限（多 {len(text) - LIMIT}）。刪，或拆成往下接的一串。")
     info.append(f"{len(text)} 字元、{S.n_words(text)} 個中文字、{len(lines)} 行")
-    fid, name = S.classify(hook, formulas)
+    fid, name = S.classify_text(text, formulas)
     entry = next((h for h in lib["hooks"] if h.get("id") == fid), {})
     info.append(f"第一句歸類：{name}" + (f"｜腳本公式：{entry['script']}" if entry.get("script") else "（公式庫沒對到，確認第一句有沒有講出好處）"))
     if SLOW.search(hook): warn.append("第一句是鋪陳（打招呼、交代背景）。原則 4 開門見山：第一句就讓人知道看完得到什麼。")

@@ -12,14 +12,21 @@ description: >-
 回頭看自己已經發的。`ig-audit` 的 Threads 版。`threads-viral` 看別人，這個看自己。
 
 ```bash
-python3 audit.py ~/Downloads/threads-accounts-*.json --me 使用者的帳號 --out ~/.claude/threads/audit.md
+python3 audit.py "$(ls -t ~/Downloads/threads-accounts-*.json | head -1)" --me 使用者的帳號 --out ~/.claude/threads/audit.md
 ```
+
+**找檔案**：擴充套件下載的檔名是 `threads-<trends|search|accounts>-日期時間.json`，預設在 `~/Downloads`。先用 `ls -t ~/Downloads/threads-*.json | head` 找**最新**那份（舊檔不要一起餵，會把過期資料混進來）；使用者把檔案拖進對話時用那個路徑。都沒有就請使用者到結果頁按「下載原始資料」，不要叫使用者貼結果頁網址——那個頁面只在使用者的瀏覽器裡，讀不到。
+
 
 ## 拿資料
 
 跟 `threads-viral` 同一個擴充套件（外掛根目錄的 `extension/`）：切到已登入的
 threads.com 分頁 → 點工具列圖示 →「對標帳號」框裡**只填使用者自己的帳號** →
 跑完在結果頁按「下載原始資料」。檔案裡若有多個帳號，用 `--me` 指定。
+
+體檢**一定要原始資料檔**。使用者貼的若是「複製給 AI」的文字，那份只有超標的
+貼文，看不到表現差的那一半，分不出哪種寫法該停；請使用者回結果頁按
+「下載原始資料」再跑。
 
 約 30 篇、公開看得到的數字（讚、回覆、轉發、引用、分享）。**沒有瀏覽數**
 ——Threads 只給作者本人在 App 裡看。使用者願意的話，請他把想深究的那幾篇的

@@ -16,8 +16,11 @@ description: >-
 python3 teardown.py --text 貼文.txt        # 或 pbpaste | python3 teardown.py --text -
 
 # 有擴充套件下載的檔案：連數字和倍數一起拆
-python3 teardown.py --url <貼文網址> ~/Downloads/threads-accounts-*.json
+python3 teardown.py --url <貼文網址> "$(ls -t ~/Downloads/threads-accounts-*.json | head -1)"
 ```
+
+**找檔案**：擴充套件下載的檔名是 `threads-<trends|search|accounts>-日期時間.json`，預設在 `~/Downloads`。先用 `ls -t ~/Downloads/threads-*.json | head` 找**最新**那份（舊檔不要一起餵，會把過期資料混進來）；使用者把檔案拖進對話時用那個路徑。都沒有就請使用者到結果頁按「下載原始資料」，不要叫使用者貼結果頁網址——那個頁面只在使用者的瀏覽器裡，讀不到。
+
 
 沒有下載檔就走第一種。**不要為了拆一篇去抓網頁**；請使用者把內文貼過來。
 

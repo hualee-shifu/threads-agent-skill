@@ -33,6 +33,14 @@ def classify(hook, formulas):
         if pat.search(hook): return fid, name
     return None, "未分類"
 
+def lead(text):
+    return "\n".join([l.strip() for l in (text or "").splitlines() if l.strip()][:3])
+
+def classify_text(text, formulas):
+    """先看第一句；對不到再看前三行（痛點型開頭常要到第二行才看得出來）。analyse.js 的 classify 同一套。"""
+    fid, name = classify(first_line(text), formulas)
+    return (fid, name) if fid else classify(lead(text), formulas)
+
 def ptime(s):
     try: return datetime.datetime.fromisoformat(s.replace("Z", "+00:00"))
     except Exception: return None
@@ -95,13 +103,13 @@ def analyse(files, formulas, x):
                 if p["_days"] < 1 or p["_days"] > x.window_days and not p.get("pinned"): continue
                 likes = p.get("likes") or 0
                 hook = first_line(p.get("text"))
-                fid, name = classify(hook, formulas)
+                fid, name = classify_text(p.get("text"), formulas)
                 rows.append({"account": "@" + str(a.get("username")), "followers": a.get("followers"), "likes": likes, "median": m,
                              "mult": round(likes / max(m, 1), 2), "hook": hook, "formula_id": fid, "formula": name,
                              "hook_words": n_words(hook), "words": n_words(p.get("text")), "chain": p.get("chain") or 1,
                              "replies": p.get("replies") or 0, "reposts": p.get("reposts") or 0,
                              "talk": round((p.get("replies") or 0) / likes, 2) if likes else None,
-                             "tech": [n for n, pat, mn, _ in LIB["techniques"] if len(pat.findall(p.get("text") or "")) >= mn], "days": round(p["_days"], 1), "pinned": bool(p.get("pinned")), "url": p.get("url"), "thin": acc["thin"]})
+                             "tech": [n for n, pat, mn, _ in LIB["techniques"] if len(pat.findall(p.get("text") or "")) >= mn], "days": round(p["_days"], 1), "pinned": bool(p.get("pinned")), "url": p.get("url"), "thin": acc["thin"], "text": p.get("text") or ""})
     rows.sort(key=lambda r: -r["mult"])
     third = max(1, len(rows) // 3)
     top, bottom = rows[:third], rows[-third:]
@@ -119,6 +127,10 @@ def analyse(files, formulas, x):
             "library": {k: LIB[k] for k in ("path", "version", "caveat", "techniques_note")},
             "unclassified": [r for r in rows if r["formula"] == "未分類"]}
 
+def quote(text, mx):
+    t = (text or "").strip()
+    return "\n".join("  > " + l for l in ((t[:mx] + "…（後略）") if len(t) > mx else t).splitlines())
+
 def fmt(v, d=0):
     return "—" if v is None else f"{v:,.{d}f}"
 
@@ -128,6 +140,7 @@ def to_markdown(a, x):
     L = ["# Threads 對標檔", "",
          f"擷取時間：{a['fetched'].astimezone(tz).strftime('%Y-%m-%d %H:%M')}（台北）｜{len(ok)} 個帳號、{len(a['rows'])} 篇｜"
          f"依「讚數 ÷ 帳號自身中位數」排序（基準只算非置頂、滿 24 小時、{x.window_days:g} 天內的貼文）", "",
+         f"這份只列出超標的 {len(a['hits'])} 篇，倍數已經算好，直接用。不要拿這份文字重算倍數或做帳號體檢：沒超標的貼文不在裡面，基準線會偏高。要重算請用結果頁「下載原始資料」的檔案。", "",
          "## 帳號基準線", "", "| 帳號 | 粉絲 | 抓到 | 進基準 | 讚數中位數 | 備註 |", "|---|---|---|---|---|---|"]
     for c in a["accounts"]:
         note = c["error"] or ("樣本不足，倍數僅供參考" if c["thin"] else "")
@@ -142,7 +155,9 @@ def to_markdown(a, x):
         L += [f"### {r['mult']:.1f}x　{r['formula']}　{r['account']}{tag}",
               f"- 讚 {r['likes']:,}（中位數 {fmt(r['median'], 1)}）｜回覆 {r['replies']:,}｜轉發 {r['reposts']:,}｜{r['days']:.0f} 天前{thin}",
               f"- 開頭 {r['hook_words']} 字、全文 {r['words']} 字、自己接了 {r['chain']} 則{tech}",
-              f"- 開頭（原話）：「{r['hook']}」", f"- [開啟貼文]({r['url']})", ""]
+              f"- 開頭（原話）：「{r['hook']}」",
+              *([f"- 全文（原話）：", quote(r["text"], 800)] if r.get("text", "").strip() not in ("", r["hook"]) else []),
+              f"- [開啟貼文]({r['url']})", ""]
     L += ["## 這一批裡正在起作用的東西", "",
           f"倍數前三分之一（{a['third']} 篇）對後三分之一（{a['third']} 篇）：", "",
           "| 公式（內容主題） | 前段出現 | 後段出現 | 前段橫跨帳號數 |", "|---|---|---|---|"]

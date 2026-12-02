@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Threads 找話題",
-  "version": "0.3.0",
+  "version": "0.3.6",
   "description": "在你自己登入的 Threads 分頁裡讀趨勢話題與對標帳號的貼文，跑完直接開一頁排好名的結果。資料只留在你的電腦。",
   "action": {
     "default_popup": "popup.html",
@@ -30,7 +30,11 @@
     }
   ],
   "permissions": [
-    "storage"
+    "storage",
+    "scripting"
+  ],
+  "host_permissions": [
+    "https://www.threads.com/*"
   ],
   "background": {
     "service_worker": "bg.js"

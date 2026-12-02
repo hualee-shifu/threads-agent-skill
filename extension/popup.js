@@ -1,28 +1,84 @@
 const $ = (id) => document.getElementById(id);
-const status = (t) => { $("status").textContent = t; };
-chrome.runtime.onMessage.addListener((m) => { if (m && m.from === "threads-topics" && m.progress) status(m.progress); });
-async function go(action, q) {
-  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  for (const b of document.querySelectorAll("button")) b.disabled = true;
-  status("開始…（跑完前不要關這個小視窗）");
-  try {
-    const r = await chrome.tabs.sendMessage(tab.id, { to: "threads-topics", action, q });
-    status(r.ok ? `完成：${r.trends} 個話題、${r.posts} 篇貼文。\n${r.opened ? "結果已在新分頁打開。" : "結果頁打不開，已改成下載檔案。"}` : "失敗：" + r.error);
-  } catch (e) {
-    status("這個分頁不是 threads.com，或頁面還沒重新整理。請切到 Threads 分頁、重新整理後再試。");
-  }
-  for (const b of document.querySelectorAll("button")) b.disabled = false;
+const status = (t, cls) => { $("status").textContent = t; $("status").className = cls || ""; };
+const HOME = "https://www.threads.com/", MATCH = "https://www.threads.com/*";
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const lock = (on) => { for (const b of document.querySelectorAll("button:not(#last)")) b.disabled = on; };
+const isThreads = (t) => !!(t && t.url && t.url.startsWith(HOME));
+chrome.runtime.onMessage.addListener((m) => { if (m && m.from === "threads-topics" && m.progress) status(m.progress, "run"); });
+
+// 找一個可以用的 Threads 分頁：眼前這個 → 其他已開的 → 都沒有就開一個
+async function findTab() {
+  const [active] = await chrome.tabs.query({ active: true, currentWindow: true });
+  if (isThreads(active)) return active;
+  const here = await chrome.tabs.query({ url: MATCH, currentWindow: true });
+  const all = here.length ? here : await chrome.tabs.query({ url: MATCH });
+  return all[0] || null;
 }
+const ping = async (id) => { try { return !!(await chrome.tabs.sendMessage(id, { to: "threads-topics-ping" })).ok; } catch (e) { return false; } };
+async function waitReady(id, tries) {
+  for (let i = 0; i < tries; i++) { if (await ping(id)) return true; await sleep(700); }
+  return false;
+}
+// 分頁閒置太久、或擴充套件更新過，分頁會接不上：先補接，不行就自動重新整理那個分頁
+async function ready() {
+  let tab = await findTab();
+  if (!tab) {
+    status("沒有開著的 Threads 分頁，幫你開一個…", "run");
+    tab = await chrome.tabs.create({ url: HOME, active: false });
+    if (await waitReady(tab.id, 30)) return tab;
+    throw new Error("Threads 分頁開了但沒有回應。請到那個分頁確認已登入，再按一次。");
+  }
+  if (await ping(tab.id)) return tab;
+  status("Threads 分頁閒置太久，重新接上中…", "run");
+  try { await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["core.js", "content.js"] }); } catch (e) {}
+  if (await ping(tab.id)) return tab;
+  try { await chrome.tabs.reload(tab.id); } catch (e) {}
+  if (await waitReady(tab.id, 30)) return tab;
+  throw new Error("Threads 分頁沒有回應。請到那個分頁重新整理後，再按一次。");
+}
+async function go(action, q) {
+  lock(true);
+  status("開始…\n可以切去別的分頁或關掉這個小視窗，只要別關掉、也別在那個 Threads 分頁換頁。跑完會自動開結果頁。", "run");
+  try {
+    const tab = await ready();
+    status("開始…\n可以切去別的分頁或關掉這個小視窗，只要別關掉、也別在那個 Threads 分頁換頁。跑完會自動開結果頁。", "run");
+    const r = await chrome.tabs.sendMessage(tab.id, { to: "threads-topics", action, q });
+    if (r.ok) status(`完成：${action === "search" ? "" : r.trends + " 個話題、"}${r.posts} 篇貼文。\n${r.opened ? "結果已在新分頁打開。" : "結果頁打不開，已改成下載檔案。"}`);
+    else status("失敗：" + r.error, "bad");
+  } catch (e) { status(String(e.message || e), "bad"); }
+  lock(false);
+}
+const doSearch = () => { const q = $("q").value.trim(); if (q) go("search", q); else { status("先輸入要查的關鍵字。", "bad"); $("q").focus(); } };
 $("t").onclick = () => go("trends");
 $("tp").onclick = () => go("trends+posts");
-$("q").onkeydown = (e) => { if (e.key === "Enter" && e.target.value.trim()) go("search", e.target.value.trim()); };
+$("qb").onclick = doSearch;
+$("q").onkeydown = (e) => { if (e.key === "Enter" && !e.isComposing) doSearch(); };
 $("ab").onclick = async () => {
-  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  if (!$("acc").value.trim()) { status("先貼上要對標的帳號，一行一個。", "bad"); $("acc").focus(); return; }
+  lock(true);
   try {
+    const tab = await ready();
     const r = await chrome.tabs.sendMessage(tab.id, { to: "threads-topics-accounts", handles: $("acc").value });
-    status(r.ok ? `開始對標 ${r.handles.length} 個帳號。\n分頁會自己逐一打開帳號主頁，進度顯示在頁面右下角，跑完會自動開結果頁。` : "失敗：" + r.error);
-  } catch (e) {
-    status("這個分頁不是 threads.com，或頁面還沒重新整理。請切到 Threads 分頁、重新整理後再試。");
-  }
+    if (r.ok) {
+      status(`開始對標 ${r.handles.length} 個帳號。\n進度看三個地方：Threads 頁面右下角、工具列圖示上的數字、或再點開這個選單。跑完自動開結果頁。`, "run");
+      // 對標要往下捲，分頁在背景不會載入新貼文，所以把它切到前面
+      chrome.tabs.update(tab.id, { active: true }); chrome.windows.update(tab.windowId, { focused: true });
+    } else status("失敗：" + r.error, "bad");
+  } catch (e) { status(String(e.message || e), "bad"); }
+  lock(false);
 };
+// 小視窗一失焦就會關掉，填到一半的內容要記住，下次打開還在
+for (const id of ["acc", "q"]) {
+  const key = "draft_" + id;
+  chrome.storage.local.get(key).then((s) => { if (s[key] && !$(id).value) $(id).value = s[key]; });
+  $(id).addEventListener("input", () => chrome.storage.local.set({ [key]: $(id).value }));
+}
 $("last").onclick = () => chrome.tabs.create({ url: chrome.runtime.getURL("report.html") });
+// 一打開就先說現在的狀況：對標還在跑就顯示進度，不然說有沒有找到 Threads 分頁
+chrome.storage.local.get("progress").then(async (s) => {
+  const p = s.progress;
+  if (p && p.running && Date.now() - p.at < 90000) return status(p.text, "run");
+  if (p && p.running) { chrome.action.setBadgeText({ text: "" }); chrome.storage.local.remove("progress"); } // 分頁被關掉、中斷了
+  const t = await findTab();
+  status(t ? "已找到 Threads 分頁，選下面其中一個就會開始。" : "還沒開 Threads 分頁——直接選下面其中一個，會幫你開。");
+}).catch(() => {});

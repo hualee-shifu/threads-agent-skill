@@ -40,7 +40,7 @@ def rows_of(acc, fetched, formulas, window):
         hook = S.first_line(text); loc = t.astimezone(S.TZ8)
         spread = (p.get("reposts") or 0) + (p.get("quotes") or 0) + (p.get("shares") or 0)
         rows.append({"mult": likes / max(m, 1), "likes": likes, "hook": hook, "url": p.get("url"), "days": d,
-                     "寫法（內容主題）": S.classify(hook, formulas)[1],
+                     "寫法（內容主題）": S.classify_text(text, formulas)[1],
                      "全文字數": S.bucket(S.n_words(text), [50, 150, 300], ["50 字以內", "51–150 字", "151–300 字", "300 字以上"]),
                      "第一句字數": S.bucket(S.n_words(hook), [15, 30], ["15 字以內", "16–30 字", "30 字以上"]),
                      "串文": "單則" if (p.get("chain") or 1) <= 1 else "自己往下接",

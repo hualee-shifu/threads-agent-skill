@@ -25,7 +25,8 @@ def trends(files, niche, max_days):
                 tm = S.ptime(p.get("time") or "")
                 if not tm: continue
                 h = max((fetched - tm).total_seconds() / 3600, 1.0)
-                if h <= max_days * 24: ps.append((( p.get("likes") or 0) / h, p))
+                # 關鍵字搜尋回來的多半是舊的熱門文，跟結果頁一樣放寬到 90 天
+                if h <= (90 if t.get("type") == "keyword" else max_days) * 24: ps.append((( p.get("likes") or 0) / h, p))
             ps.sort(key=lambda v: -v[0])
             blob = " ".join([t.get("title") or "", t.get("summary") or "", t.get("query") or ""]).lower()
             texts = [(p.get("text") or "").lower() for _, p in ps]
@@ -65,7 +66,7 @@ def main():
             thin = "（樣本少）" if w["n"] < x.min_group else ""
             L.append(f"| {w['name']} | {w['n']}{thin} | {w['med']:.2f}x | {w['hits']} | {w['accs']} | {script.get(w['name']) or '—'} |")
         L += ["", "### 已經被驗證過的題目（超標貼文）", "", "題目可以借，原文不能抄。", ""]
-        hits = [r for r in a["hits"] if not niche or any(has(k, r["hook"].lower()) for k in niche)] or a["hits"]
+        hits = [r for r in a["hits"] if not niche or any(has(k, (r.get("text") or r["hook"]).lower()) for k in niche)] or a["hits"]
         L += [f"- {r['mult']:.1f}x {r['account']}｜{r['formula']}：「{r['hook'][:60]}」[開啟]({r['url']})" for r in hits[:x.top * 2]] or ["- 沒有超標貼文。"]
         L.append("")
     tr = trends(x.trends, niche, x.max_age_days) if x.trends else []

@@ -26,6 +26,10 @@
   .card { display: grid; grid-template-columns: 92px 1fr; gap: 14px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
   .mult { font: 600 26px/1.1 "Noto Serif TC", serif; color: var(--clay-ink); } .mult small { display: block; font: 12px/1.4 -apple-system, sans-serif; color: var(--soft); margin-top: 4px; }
   .hook { font-size: 16px; margin: 4px 0 6px; max-width: 72ch; }
+  .hook { font-weight: 600; }
+  .body { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14.5px; line-height: 1.7; max-width: 72ch; margin: 0 0 6px; }
+  .body.clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
+  button.more { border: 0; background: none; padding: 0; margin: 0 0 8px; color: var(--clay-ink); font-size: 13px; text-decoration: underline; }
   .meta { color: var(--soft); font-size: 13px; }
   .chip { display: inline-block; padding: 1px 9px; border-radius: 999px; background: var(--chip); color: var(--ink); font-size: 12.5px; margin: 0 6px 4px 0; }
   .chip.f { background: #f6e3da; color: var(--clay-ink); } .chip.t { background: #e4eee2; color: var(--green-ink); }
@@ -33,6 +37,8 @@
   details { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 16px; margin-bottom: 10px; }
   summary { cursor: pointer; font-weight: 600; } summary span { font-weight: 400; color: var(--soft); font-size: 13px; margin-left: 8px; }
   .note { color: var(--soft); font-size: 13.5px; max-width: 72ch; margin-top: 28px; border-top: 1px solid var(--line); padding-top: 14px; }
+  .handoff { color: var(--soft); font-size: 13.5px; max-width: 72ch; margin: -6px 0 18px; padding-left: 1.2em; }
+  .handoff li { margin: 2px 0; } .handoff b { color: var(--ink); }
   .empty { padding: 60px 0; text-align: center; color: var(--soft); }
   #toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 8px 16px; border-radius: 8px; font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; }
   #toast.on { opacity: 1; }
@@ -48,6 +54,11 @@
       <button id="raw">下載原始資料</button>
     </div>
   </header>
+  <ul class="handoff">
+    <li><b>複製給 AI</b>：只有重點（對標是超標的貼文＋統計表，話題是每個話題的前幾篇）。倍數已經算好，貼進對話請 AI 選題、拆解、寫文就夠。</li>
+    <li><b>下載原始資料</b>：這次抓到的全部貼文。要做帳號體檢、換門檻重算、合併多次結果時用這份；按了會存到「下載」資料夾，再跟 Claude Code 說「讀我剛下載的 Threads 資料」。</li>
+    <li>Claude Code 讀不到這個頁面，貼網址給它沒用。複製的文字不要拿去重算倍數：少了沒超標的貼文，基準線會偏高。</li>
+  </ul>
   <main id="main"><div class="empty">還沒有結果。到 Threads 分頁點擴充套件圖示，跑一次就會出現在這裡。</div></main>
 </div><div id="toast"></div>
 <script src="analyse.js"></script><script src="report.js"></script>

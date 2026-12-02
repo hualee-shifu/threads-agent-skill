@@ -47,7 +47,7 @@ def main():
     else: sys.exit("給 --text 檔案，或 --url 加下載的 JSON。")
     text = text.strip()
     if not text: sys.exit("貼文是空的。")
-    hook = S.first_line(text); fid, name = S.classify(hook, formulas)
+    hook = S.first_line(text); fid, name = S.classify_text(text, formulas)
     entry = next((h for h in lib["hooks"] if h.get("id") == fid), {})
     lines = [l.strip() for l in text.splitlines() if l.strip()]
     paras = [p for p in re.split(r"\n\s*\n", text) if p.strip()]

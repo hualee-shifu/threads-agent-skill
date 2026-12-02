@@ -15,6 +15,15 @@ const table = (heads, rows) => h("div", { class: "tbl-wrap" }, h("table", {},
   h("thead", {}, h("tr", {}, heads.map((x) => h("th", { class: x.n ? "n" : null }, x.t || x)))),
   h("tbody", {}, rows.map((r) => h("tr", {}, r.map((c, i) => h("td", { class: heads[i].n ? "n" : null }, c)))))));
 const { fmt, age, taipei } = TT;
+// 第一句當標題，底下接內文；超過幾行先收起來，點一下展開
+function body(text, hook) {
+  const more = TT.rest(text, hook);
+  if (!more) return h("div", { class: "hook" }, "「" + hook + "」");
+  const long = more.length > 110 || more.split("\n").length > 4;
+  const box = h("div", { class: "body" + (long ? " clamp" : "") }, more);
+  const btn = long ? h("button", { class: "more", onclick: () => { const open = box.classList.toggle("clamp"); btn.textContent = open ? "展開全文" : "收合"; } }, "展開全文") : null;
+  return [h("div", { class: "hook" }, hook), box, btn];
+}
 let lib = null, results = [], current = null, analysis = null, opt = { threshold: 3, minLikes: 30, niche: [] };
 
 function renderAccounts(a) {
@@ -40,7 +49,7 @@ function renderAccounts(a) {
       h("div", { class: "mult" }, r.mult.toFixed(1) + "x", h("small", {}, `讚 ${fmt(r.likes)}`, h("br"), `平常 ${fmt(r.median, 0)}`)),
       h("div", {},
         h("span", { class: "chip f" }, r.formula), r.tech.map((t) => h("span", { class: "chip t" }, t.split("（")[0])), r.pinned ? h("span", { class: "chip" }, "置頂") : null, r.thin ? h("span", { class: "chip" }, "基準樣本不足") : null,
-        h("div", { class: "hook" }, "「" + r.hook + "」"),
+        body(r.text, r.hook),
         h("div", { class: "meta" }, `${r.account}｜${Math.round(r.days)} 天前｜回覆 ${fmt(r.replies)}｜轉發 ${fmt(r.reposts)}｜全文 ${r.words} 字、接了 ${r.chain} 則　`, link(r.url, "看原文")))))) : h("p", { class: "sub" }, "這個門檻下沒有超標的貼文。"),
     h("h2", {}, "帳號基準線"),
     table(["帳號", { t: "粉絲", n: 1 }, { t: "抓到", n: 1 }, { t: "進基準", n: 1 }, { t: "讚數中位數", n: 1 }, "備註"],
@@ -57,34 +66,52 @@ function renderAccounts(a) {
       h("br"), "Threads 的瀏覽數只有作者看得到，這裡用讚數。基準只算非置頂、滿 24 小時、90 天內的貼文。", h("br"), a.lib.caveat || "", h("br"), "每一列都來自公開貼文。抄開頭的形狀和角度，不抄原文。"),
   ];
 }
+function renderSummary(a) {
+  const s = a.summary;
+  if (!s || !s.n) return [];
+  return [
+    h("h2", {}, `這 ${s.n} 篇怎麼寫的`),
+    h("p", { class: "sub" }, "每篇依第一句歸到陳修平寫作法的一個內容主題。" + (s.n < 10 ? `只有 ${s.n} 篇，是線索不是結論。` : "")),
+    table(["寫法", { t: "篇數", n: 1 }, { t: "讚數中位數", n: 1 }, "這種寫法的腳本公式", "例子"],
+      s.formulas.map((f) => [f.name, f.n, fmt(f.likes), f.script || "—", "「" + f.sample.hook.slice(0, 28) + (f.sample.hook.length > 28 ? "…" : "") + "」"])),
+    table(["項目", "這批貼文"], [
+      ["第一句字數（中位數）", fmt(s.hookWords, 1)], ["全文字數（中位數）", fmt(s.words, 1)], ["回覆 ÷ 讚（中位數）", fmt(s.talk, 2)],
+      ...s.traits.map(([n, c]) => [n, `${c} / ${s.n} 篇`]), ...s.techniques.map(([n, w, c]) => [`${n}：${w}`, `${c} / ${s.n} 篇`])]),
+    h("p", { class: "sub", style: "margin-top:10px" }, "想知道哪種寫法「贏過平常幾倍」，要用選單的「對標帳號」：那裡有每個帳號自己的基準可以比。"),
+    h("h2", {}, "貼文"),
+  ];
+}
 function renderTrends(a) {
   return [
+    renderSummary(a),
     h("div", { class: "bar", style: "margin-bottom:14px" }, "我的領域關鍵字",
       h("input", { placeholder: "例如 AI, 短影音, 創業", value: opt.niche.join(", "), style: "min-width:240px",
         onchange: (e) => { opt.niche = e.target.value.split(/[,，、\s]+/).map((s) => s.trim().toLowerCase()).filter(Boolean); render(); } }),
       h("span", { class: "meta" }, "命中的話題排前面")),
     a.topics.map((t, i) => h("details", { open: i < 3 ? "" : null },
-      h("summary", {}, `${i + 1}. ${t.title || t.query || ""}`, h("span", {}, [t.posts_label, t.posts.length ? `最快 ${Math.round(t.posts[0].vel)} 讚/時` : "沒抓到貼文", t.hit.length ? "命中：" + t.hit.join("、") : null].filter(Boolean).join("｜"))),
+      h("summary", {}, `${i + 1}. ${t.title || t.query || ""}`, h("span", {}, [t.posts_label, t.posts.length ? (t.keyword ? `${t.posts.length} 篇，最高 ${fmt(t.posts[0].likes || 0)} 讚` : `最快 ${Math.round(t.posts[0].vel)} 讚/時`) : (t.error ? "讀取失敗：" + t.error : t.dropped ? `讀到 ${t.dropped} 篇，但都超過 ${t.days} 天` : "這一頁沒有讀到貼文"), t.hit.length ? "命中：" + t.hit.join("、") : null].filter(Boolean).join("｜"))),
       t.summary ? h("p", { class: "sub", style: "margin-top:8px" }, t.summary + "（Threads 的 AI 摘要）") : null,
       t.posts.slice(0, a.opt.top).map((p) => h("div", { class: "card", style: "margin-top:10px" },
-        h("div", { class: "mult" }, Math.round(p.vel), h("small", {}, "讚／小時")),
-        h("div", {}, h("div", { class: "hook" }, "「" + p.hook.slice(0, 120) + "」"),
+        h("div", { class: "mult" }, t.keyword ? fmt(p.likes || 0) : Math.round(p.vel), h("small", {}, t.keyword ? "讚" : "讚／小時")),
+        h("div", {}, h("span", { class: "chip f" }, p.formula), p.tech.map((x) => h("span", { class: "chip t" }, x.split("（")[0])),
+          body(p.text, p.hook),
           h("div", { class: "meta" }, `@${p.username}｜${age(p.hours)}｜讚 ${fmt(p.likes || 0)}｜回覆 ${fmt(p.replies || 0)}｜轉發 ${fmt(p.reposts || 0)}　`, link(p.url, "看原文"))))),
-      h("div", { class: "meta", style: "margin-top:10px" }, link(t.url, "打開這個話題頁")))),
-    h("p", { class: "note" }, `排名依「每小時讚數」（讚數 ÷ 發文到擷取的小時數），只算 ${a.opt.maxAgeDays} 天內的貼文。`, h("br"), "每一列都來自公開貼文。抄角度和開頭的形狀，不抄原文。"),
+      t.posts.length && t.dropped ? h("div", { class: "meta", style: "margin-top:10px" }, `另有 ${t.dropped} 篇超過 ${t.days} 天，沒列入。`) : null,
+      h("div", { class: "meta", style: "margin-top:10px" }, link(t.url, t.keyword ? "在 Threads 打開這個搜尋" : "打開這個話題頁")))),
+    h("p", { class: "note" }, a.topics.some((t) => t.keyword) ? `關鍵字搜尋：依讚數排，只算 ${a.opt.keywordAgeDays} 天內的貼文；Threads 搜尋頁一次只給最前面幾篇，所以篇數不多。` : `排名依「每小時讚數」（讚數 ÷ 發文到擷取的小時數），只算 ${a.opt.maxAgeDays} 天內的貼文。`, h("br"), "每一列都來自公開貼文。抄角度和開頭的形狀，不抄原文。"),
   ];
 }
 function render() {
   if (!current) return;
   const d = current.data;
-  analysis = current.kind === "accounts" ? TT.analyseAccounts(d, lib, opt) : TT.analyseTrends(d, opt);
+  analysis = current.kind === "accounts" ? TT.analyseAccounts(d, lib, opt) : TT.analyseTrends(d, opt, lib);
   $("title").textContent = current.kind === "accounts" ? "Threads 對標結果" : "Threads 選題結果";
   $("when").textContent = `擷取時間 ${taipei(analysis.fetched)}（台北）｜資料只存在這台電腦的瀏覽器裡`;
   $("main").replaceChildren(...(current.kind === "accounts" ? renderAccounts(analysis) : renderTrends(analysis)).flat().filter(Boolean));
 }
 const markdown = () => (current.kind === "accounts" ? TT.accountsMarkdown(analysis) : TT.trendsMarkdown(analysis));
 const stamp = () => (current.fetched_at || new Date().toISOString()).slice(0, 16).replace(/[:T]/g, "-");
-$("copy").onclick = async () => { if (!current) return; await navigator.clipboard.writeText(markdown()); toast("已複製，貼給 AI 就能接著寫"); };
+$("copy").onclick = async () => { if (!current) return; await navigator.clipboard.writeText(markdown()); toast("已複製（含貼文全文），貼給 AI 就能接著寫"); };
 $("md").onclick = () => current && save(`threads-${current.kind}-${stamp()}.md`, markdown(), "text/markdown");
 $("raw").onclick = () => current && save(`threads-${current.kind}-${stamp()}.json`, JSON.stringify(current.data, null, 1), "application/json");
 $("pick").onchange = (e) => { current = results.find((r) => r.id === e.target.value); location.hash = current.id; render(); };

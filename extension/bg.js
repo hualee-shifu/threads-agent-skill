@@ -6,3 +6,10 @@ chrome.runtime.onMessage.addListener((m, sender) => {
   if (t) { o.windowId = t.windowId; o.index = t.index + 1; o.openerTabId = t.id; }
   chrome.tabs.create(o);
 });
+// 對標進度：在工具列圖示上標「第幾個／共幾個」，不用切回 Threads 分頁也看得到
+chrome.runtime.onMessage.addListener((m) => {
+  if (!(m && m.to === "threads-topics-bg" && typeof m.badge === "string")) return;
+  chrome.action.setBadgeBackgroundColor({ color: "#d97757" });
+  chrome.action.setBadgeText({ text: m.badge });
+  chrome.action.setTitle({ title: m.title || "Threads 找話題" });
+});

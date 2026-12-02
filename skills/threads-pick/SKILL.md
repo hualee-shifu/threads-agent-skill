@@ -13,10 +13,13 @@ description: >-
 這個 skill 把兩份疊起來，加上第三個條件——**使用者自己有沒有東西可講**。
 
 ```bash
-python3 pick.py --trends ~/Downloads/threads-trends-*.json \
-                --accounts ~/Downloads/threads-accounts-*.json \
+python3 pick.py --trends "$(ls -t ~/Downloads/threads-trends-*.json | head -1)" \
+                --accounts "$(ls -t ~/Downloads/threads-accounts-*.json | head -1)" \
                 --niche AI,短影音,創業 --out ~/.claude/threads/picks.md
 ```
+
+**找檔案**：擴充套件下載的檔名是 `threads-<trends|search|accounts>-日期時間.json`，預設在 `~/Downloads`。先用 `ls -t ~/Downloads/threads-*.json | head` 找**最新**那份（舊檔不要一起餵，會把過期資料混進來）；使用者把檔案拖進對話時用那個路徑。都沒有就請使用者到結果頁按「下載原始資料」，不要叫使用者貼結果頁網址——那個頁面只在使用者的瀏覽器裡，讀不到。
+
 
 兩種檔案都來自同一個擴充套件（外掛根目錄的 `extension/`）。只給一種也能跑，
 但少一半證據：只有話題檔不知道怎麼寫，只有對標檔不知道現在什麼在紅。

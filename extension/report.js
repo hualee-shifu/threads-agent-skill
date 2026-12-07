@@ -114,6 +114,14 @@ const stamp = () => (current.fetched_at || new Date().toISOString()).slice(0, 16
 $("copy").onclick = async () => { if (!current) return; await navigator.clipboard.writeText(markdown()); toast("已複製（含貼文全文），貼給 AI 就能接著寫"); };
 $("md").onclick = () => current && save(`threads-${current.kind}-${stamp()}.md`, markdown(), "text/markdown");
 $("raw").onclick = () => current && save(`threads-${current.kind}-${stamp()}.json`, JSON.stringify(current.data, null, 1), "application/json");
+// 已連結工作台時，結果頁也能手動再送一次（例如剛才工作台沒開）
+chrome.storage.local.get("wb").then((s) => { if (s.wb) $("wb").hidden = false; });
+$("wb").onclick = async () => {
+  if (!current) return;
+  const r = await chrome.runtime.sendMessage({ to: "threads-topics-bg", wbSend: { filename: `threads-${current.kind === "accounts" ? "accounts" : (current.label || "").startsWith("搜尋") ? "search" : "trends"}-${stamp()}.json`, content: JSON.stringify(current.data, null, 1) } }).catch(() => null);
+  const d = WB.decideDelivery(r && r.connected ? {} : null, r, r && r.styleName);
+  toast(d.mode === "sent" ? d.note : d.mode === "fallback" ? d.note.replace("，已改成下載檔案", "，可改按「下載原始資料」") : "尚未連結工作台");
+};
 $("pick").onchange = (e) => { current = results.find((r) => r.id === e.target.value); location.hash = current.id; render(); };
 (async () => {
   lib = TT.compileLib(await (await fetch(chrome.runtime.getURL("hooks.threads.zh.json"))).json());

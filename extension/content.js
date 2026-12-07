@@ -4,17 +4,27 @@ function download(name, data) {
   a.download = name; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
-// 存進擴充套件自己的儲存空間（只在這台電腦），再開結果頁；存不進去才退回下載檔案。
+// 存進擴充套件自己的儲存空間（只在這台電腦）；有連結工作台就先送進去，成功就不再開結果頁、不下載。
+// 沒連結：照舊開結果頁。送失敗：照舊開結果頁，並另外下載檔案、回報原因。存不進去也退回下載檔案。
+// 回傳 { opened, sent, note }
 async function deliver(kind, label, data, fallbackName) {
+  let outcome = null, conn = false;
+  try {
+    const r = await chrome.runtime.sendMessage({ to: "threads-topics-bg", wbSend: { filename: fallbackName, content: JSON.stringify(data, null, 1) } });
+    if (r && r.connected) { conn = true; outcome = r; }
+  } catch (e) { /* 背景頁沒回應：當作沒連結，走原本流程 */ }
+  const d = WB.decideDelivery(conn ? {} : null, outcome, outcome && outcome.styleName);
   try {
     const id = String(Date.now());
     const results = (await chrome.storage.local.get("results")).results || [];
     results.unshift({ id, kind, label, fetched_at: data.fetched_at || new Date().toISOString(), data });
     await chrome.storage.local.set({ results: results.slice(0, 5) });
-    chrome.runtime.sendMessage({ to: "threads-topics-bg", open: id }).catch(() => {});
-    return true;
-  } catch (e) { download(fallbackName, data); return false; }
+    if (d.mode !== "sent") chrome.runtime.sendMessage({ to: "threads-topics-bg", open: id }).catch(() => {});
+    if (d.mode === "fallback") download(fallbackName, data);
+    return { opened: d.mode !== "sent", sent: d.mode === "sent", note: d.note };
+  } catch (e) { if (d.mode !== "sent") download(fallbackName, data); return { opened: false, sent: d.mode === "sent", note: d.note }; }
 }
+const resultNote = (r) => (r.sent ? r.note + "。" : (r.note ? r.note + "。" : "") + (r.opened ? "結果已在新分頁打開。" : "結果頁打不開，已改成下載檔案。"));
 let busy = false;
 // 選單先問一聲「在不在」，沒回應就代表這個分頁要重新接上
 chrome.runtime.onMessage.addListener((msg, _s, reply) => { if (msg && msg.to === "threads-topics-ping") reply({ ok: true }); });
@@ -30,7 +40,7 @@ chrome.runtime.onMessage.addListener((msg, _s, reply) => {
     const label = msg.action === "search" ? `搜尋「${msg.q}」` : `趨勢 ${data.trends.length} 個話題`;
     if (msg.action === "search") chrome.storage.local.remove("draft_q").catch(() => {});
     const opened = await deliver("trends", label, data, `threads-${msg.action === "search" ? "search" : "trends"}-${stamp}.json`);
-    reply({ ok: true, trends: data.trends.length, posts: n, opened });
+    reply({ ok: true, trends: data.trends.length, posts: n, ...opened });
   }).catch((e) => reply({ ok: false, error: String(e.message || e) })).finally(() => { busy = false; });
   return true;
 });
@@ -79,7 +89,7 @@ function finishQ(q) {
   const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-");
   const n = q.results.reduce((s, a) => s + a.posts.length, 0);
   deliver("accounts", `對標 ${q.results.length} 個帳號`, { source: "threads-topics-extension", kind: "accounts", fetched_at: new Date().toISOString(), accounts: q.results }, `threads-accounts-${stamp}.json`)
-    .then((opened) => banner(`${q.results.length} 個帳號、${n} 篇貼文。` + (opened ? "結果已在新分頁打開。" : "結果頁打不開，已改成下載檔案。"), q, true));
+    .then((r) => banner(`${q.results.length} 個帳號、${n} 篇貼文。` + resultNote(r), q, true));
   const s = document.getElementById("__tt_stop"); if (s) s.remove();
 }
 async function stepQ() {

@@ -30,7 +30,7 @@ async function ready() {
   }
   if (await ping(tab.id)) return tab;
   status("Threads 分頁閒置太久，重新接上中…", "run");
-  try { await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["core.js", "content.js"] }); } catch (e) {}
+  try { await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["workbench.js", "core.js", "content.js"] }); } catch (e) {}
   if (await ping(tab.id)) return tab;
   try { await chrome.tabs.reload(tab.id); } catch (e) {}
   if (await waitReady(tab.id, 30)) return tab;
@@ -43,7 +43,7 @@ async function go(action, q) {
     const tab = await ready();
     status("開始…\n可以切去別的分頁或關掉這個小視窗，只要別關掉、也別在那個 Threads 分頁換頁。跑完會自動開結果頁。", "run");
     const r = await chrome.tabs.sendMessage(tab.id, { to: "threads-topics", action, q });
-    if (r.ok) status(`完成：${action === "search" ? "" : r.trends + " 個話題、"}${r.posts} 篇貼文。\n${r.opened ? "結果已在新分頁打開。" : "結果頁打不開，已改成下載檔案。"}`);
+    if (r.ok) status(`完成：${action === "search" ? "" : r.trends + " 個話題、"}${r.posts} 篇貼文。\n${r.sent ? r.note : (r.note ? r.note + "。\n" : "") + (r.opened ? "結果已在新分頁打開。" : "結果頁打不開，已改成下載檔案。")}`);
     else status("失敗：" + r.error, "bad");
   } catch (e) { status(String(e.message || e), "bad"); }
   lock(false);
@@ -82,3 +82,47 @@ chrome.storage.local.get("progress").then(async (s) => {
   const t = await findTab();
   status(t ? "已找到 Threads 分頁，選下面其中一個就會開始。" : "還沒開 Threads 分頁——直接選下面其中一個，會幫你開。");
 }).catch(() => {});
+
+// ── 連結工作台：貼一次連線字串，之後跑完直接送進去 ──
+const wbMsg = (m) => chrome.runtime.sendMessage({ to: "threads-topics-bg", ...m });
+async function wbRender() {
+  const wb = (await chrome.storage.local.get("wb")).wb;
+  $("wb-off").hidden = !!wb; $("wb-on").hidden = !wb;
+  if (!wb) return;
+  $("wb-origin").textContent = "已連結 " + wb.origin;
+  const r = await wbMsg({ wbStyles: {} }).catch(() => null);
+  const sel = $("wb-style");
+  if (!r || !r.ok || !Array.isArray(r.styles)) { sel.replaceChildren(); $("wb-hint").textContent = WB.explainFailure(r || { network: true }) + "；跑完會改成下載檔案。"; return; }
+  $("wb-hint").textContent = "跑完的結果會直接送進這個風格的對標庫。";
+  sel.replaceChildren(...r.styles.map((s) => { const o = document.createElement("option"); o.value = s.id; o.textContent = s.name; return o; }));
+  const want = [wb.style, r.current].find((id) => r.styles.some((s) => s.id === id));
+  if (want) sel.value = want;
+  await saveStyle();
+}
+async function saveStyle() {
+  const wb = (await chrome.storage.local.get("wb")).wb; const sel = $("wb-style");
+  if (!wb || !sel.value) return;
+  await chrome.storage.local.set({ wb: { ...wb, style: sel.value, styleName: sel.selectedOptions[0].textContent } });
+}
+$("wb-style").onchange = saveStyle;
+$("wb-save").onclick = async () => {
+  const p = WB.parseConnect($("wb-str").value);
+  if (!p.ok) { $("wb-msg").textContent = p.reason; return; }
+  try {
+    const granted = await chrome.permissions.request({ origins: [WB.originPattern(p.origin)] }); // 要在點擊當下呼叫
+    if (!granted) { $("wb-msg").textContent = "沒有允許存取本機工作台，無法連結。"; return; }
+    const r = await wbMsg({ wbStyles: { conn: { origin: p.origin, key: p.key } } });
+    if (!r || !r.ok) { $("wb-msg").textContent = "連不上：" + WB.explainFailure(r || { network: true }); return; }
+    const prev = (await chrome.storage.local.get("wb")).wb;
+    await chrome.storage.local.set({ wb: { origin: p.origin, key: p.key, style: prev && prev.origin === p.origin ? prev.style : r.current } });
+    $("wb-str").value = ""; $("wb-msg").textContent = "";
+    await wbRender();
+  } catch (e) { $("wb-msg").textContent = String(e.message || e); }
+};
+$("wb-off-btn").onclick = async () => {
+  const wb = (await chrome.storage.local.get("wb")).wb;
+  await chrome.storage.local.remove("wb");
+  if (wb) chrome.permissions.remove({ origins: [WB.originPattern(wb.origin)] }).catch(() => {});
+  wbRender();
+};
+wbRender().catch(() => {});

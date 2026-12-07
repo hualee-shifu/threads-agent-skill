@@ -20,6 +20,8 @@
   textarea { resize: vertical; margin-bottom: 6px; display: block; }
   #q { flex: 3; } #qb { flex: 1; }
   #ab { width: 100%; }
+  select { width: 100%; padding: 8px; border: 1px solid #c9c5b8; border-radius: 8px; font: inherit; background: #fff; color: #1f1e1d; }
+  [hidden] { display: none !important; }
   #last { width: 100%; background: none; border: 0; color: #8f3d1f; text-decoration: underline; padding: 6px; }
   .foot { color: #5c5850; font-size: 12px; margin: 4px 0 0; }
 </style></head>
@@ -53,7 +55,24 @@
     <button id="ab" class="primary">開始對標<small>每個帳號約 30–40 秒，分頁會自己換頁</small></button>
   </section>
 
+  <section>
+    <h2>連結工作台</h2>
+    <div id="wb-off">
+      <p class="hint">貼上工作台給的連線字串，跑完的結果就直接送進去，不用下載再匯入。沒連結就照舊。</p>
+      <input id="wb-str" placeholder="http://127.0.0.1:4321#key=…" aria-label="工作台連線字串" autocomplete="off">
+      <div class="row" style="margin-top:6px"><button id="wb-save" class="primary">連結</button></div>
+    </div>
+    <div id="wb-on" hidden>
+      <p class="hint" id="wb-origin"></p>
+      <select id="wb-style" aria-label="送進哪個風格"></select>
+      <p class="hint" id="wb-hint"></p>
+      <button id="wb-off-btn">中斷連結</button>
+    </div>
+    <p class="hint" id="wb-msg" style="color:#7a2e12;margin:6px 0 0"></p>
+  </section>
+
   <button id="last">看之前跑過的結果</button>
   <p class="foot">只讀你登入後本來就看得到的頁面；資料只存在這台電腦。一天跑幾次就好。</p>
+  <script src="workbench.js"></script>
   <script src="popup.js"></script>
 </body></html>

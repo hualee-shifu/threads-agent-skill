@@ -16,8 +16,8 @@ chrome.runtime.onMessage.addListener((m) => {
 });
 
 // 把結果送進本機工作台。網路請求放在這裡（不在 threads.com 的內容腳本裡），避免頁面的 CORS／混合內容限制。
-async function wbFetch(conn, path, init) {
-  const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), 15000);
+async function wbFetch(conn, path, init, ms) {
+  const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), ms || 15000);
   try {
     const r = await fetch(conn.origin + path, { ...init, signal: ctl.signal, headers: { ...(init && init.headers), "X-Studio-Ext-Key": conn.key } });
     let body = null; try { body = await r.json(); } catch (e) {}
@@ -28,7 +28,9 @@ async function wbFetch(conn, path, init) {
 async function wbSend(filename, content) {
   const conn = (await chrome.storage.local.get("wb")).wb;
   if (!conn) return { connected: false };
-  const out = await wbFetch(conn, "/api/ext/benchmark", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ style: conn.style, filename, content }) });
+  if (!conn.style) return { connected: true, ...WB.NO_STYLE };
+  // 伺服器會先跑完整理與挑選才回應，所以給 90 秒
+  const out = await wbFetch(conn, "/api/ext/benchmark", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ style: conn.style, filename, content }) }, 90000);
   return { connected: true, ...out, styleName: conn.styleName || conn.style };
 }
 chrome.runtime.onMessage.addListener((m, _s, reply) => {

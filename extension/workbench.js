@@ -21,14 +21,14 @@
     if (!f) return "原因不明";
     if (f.network) return f.timeout ? "工作台沒有回應" : "工作台沒開";
     if (f.status === 401 || f.status === 403) return "連線金鑰不對（可能工作台重新產生過），請重新連結";
+    if (f.message) return String(f.message); // 伺服器講的優先（例如 404 no_style：風格被刪或改名）
     if (f.status === 404) return "工作台版本太舊，不支援這個功能";
-    if (f.message) return String(f.message);
     return "工作台回了錯誤（" + (f.status || "?") + "）";
   }
   // 解讀工作台回應；對 shape 保持寬鬆：{ok:false,error:{message}} / {error:"…"} 都吃
   function classifyResponse(status, body) {
     const b = body && typeof body === "object" ? body : {};
-    if (status >= 200 && status < 300 && b.ok !== false) return { ok: true, entry: b.entry };
+    if (status >= 200 && status < 300 && b.ok !== false) return { ...b, ok: true };
     const e = b.error;
     const message = e && typeof e === "object" ? e.message : typeof e === "string" ? e : b.message;
     return { ok: false, status, message: message || null };
@@ -39,6 +39,7 @@
     if (outcome && outcome.ok) return { mode: "sent", note: "已送進工作台：" + (styleName || "目前風格") };
     return { mode: "fallback", note: explainFailure(outcome) + "，已改成下載檔案" };
   }
-  const api = { parseConnect, originPattern, explainFailure, classifyResponse, decideDelivery };
+  const NO_STYLE = { ok: false, message: "請先在擴充套件選風格" };
+  const api = { NO_STYLE, parseConnect, originPattern, explainFailure, classifyResponse, decideDelivery };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.WB = api;
 })(typeof self !== "undefined" ? self : this);

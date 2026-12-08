@@ -86,7 +86,12 @@ chrome.storage.local.get("progress").then(async (s) => {
 // ── 連結工作台：貼一次連線字串，之後跑完直接送進去 ──
 const wbMsg = (m) => chrome.runtime.sendMessage({ to: "threads-topics-bg", ...m });
 async function wbRender() {
-  const wb = (await chrome.storage.local.get("wb")).wb;
+  let wb = (await chrome.storage.local.get("wb")).wb;
+  if (!wb) { // 上次按「連結」時小視窗被權限詢問關掉了：權限有給就在這裡補完
+    const c = await wbMsg({ wbComplete: true }).catch(() => null);
+    if (c && c.ok) wb = c.wb;
+    else if (c && c.pending) $("wb-msg").textContent = "上次的連結沒完成：" + (c.message || WB.explainFailure(c)) + "，請再按一次「連結」。";
+  }
   $("wb-off").hidden = !!wb; $("wb-on").hidden = !wb;
   if (!wb) return;
   $("wb-origin").textContent = "已連結 " + wb.origin;
@@ -109,19 +114,20 @@ $("wb-save").onclick = async () => {
   const p = WB.parseConnect($("wb-str").value);
   if (!p.ok) { $("wb-msg").textContent = p.reason; return; }
   try {
+    // 先記下連線字串再問權限：權限詢問跳出來時小視窗可能被關掉，背景會接手把連結做完
+    const saving = chrome.storage.local.set({ wbPending: { origin: p.origin, key: p.key } });
     const granted = await chrome.permissions.request({ origins: [WB.originPattern(p.origin)] }); // 要在點擊當下呼叫
-    if (!granted) { $("wb-msg").textContent = "沒有允許存取本機工作台，無法連結。"; return; }
-    const r = await wbMsg({ wbStyles: { conn: { origin: p.origin, key: p.key } } });
+    await saving;
+    if (!granted) { await chrome.storage.local.remove("wbPending"); $("wb-msg").textContent = "沒有允許存取本機工作台，無法連結。"; return; }
+    const r = await wbMsg({ wbComplete: true });
     if (!r || !r.ok) { $("wb-msg").textContent = "連不上：" + WB.explainFailure(r || { network: true }); return; }
-    const prev = (await chrome.storage.local.get("wb")).wb;
-    await chrome.storage.local.set({ wb: { origin: p.origin, key: p.key, style: prev && prev.origin === p.origin ? prev.style : r.current } });
     $("wb-str").value = ""; $("wb-msg").textContent = "";
     await wbRender();
   } catch (e) { $("wb-msg").textContent = String(e.message || e); }
 };
 $("wb-off-btn").onclick = async () => {
   const wb = (await chrome.storage.local.get("wb")).wb;
-  await chrome.storage.local.remove("wb");
+  await chrome.storage.local.remove(["wb", "wbPending"]);
   if (wb) chrome.permissions.remove({ origins: [WB.originPattern(wb.origin)] }).catch(() => {});
   wbRender();
 };

@@ -19,16 +19,16 @@
   input, textarea { width: 100%; padding: 8px; border: 1px solid #c9c5b8; border-radius: 8px; font: inherit; background: #fff; color: #1f1e1d; }
   textarea { resize: vertical; margin-bottom: 6px; display: block; }
   #q { flex: 3; } #qb { flex: 1; }
-  #ab { width: 100%; }
+  #ab, #ig { width: 100%; }
   select { width: 100%; padding: 8px; border: 1px solid #c9c5b8; border-radius: 8px; font: inherit; background: #fff; color: #1f1e1d; }
   [hidden] { display: none !important; }
   #last { width: 100%; background: none; border: 0; color: #8f3d1f; text-decoration: underline; padding: 6px; }
   .foot { color: #5c5850; font-size: 12px; margin: 4px 0 0; }
 </style></head>
 <body>
-  <h1>Threads 找話題</h1>
-  <p class="lead">三種用法，挑一個。跑完會自動開一頁排好名的結果。</p>
-  <div id="status">檢查 Threads 分頁中…</div>
+  <h1>Threads／IG 對標</h1>
+  <p class="lead">Threads 三種用法，挑一個，跑完會自動開一頁排好名的結果。看 IG Reels 時用最下面的「收進對標」。</p>
+  <div id="status">檢查分頁中…</div>
 
   <section>
     <h2><b>1</b>今天在紅什麼</h2>
@@ -55,6 +55,12 @@
     <button id="ab" class="primary">開始對標<small>每個帳號約 30–40 秒，分頁會自己換頁</small></button>
   </section>
 
+  <section id="ig-sec">
+    <h2><b>IG</b>收進對標</h2>
+    <p class="hint" id="ig-hint">先打開一支 Instagram Reels，再按這裡。</p>
+    <button id="ig" class="primary" disabled>收這支 Reels<small>約 15–30 秒，分頁會自己換頁再回來</small></button>
+  </section>
+
   <section>
     <h2>連結工作台</h2>
     <div id="wb-off">
@@ -74,5 +80,6 @@
   <button id="last">看之前跑過的結果</button>
   <p class="foot">只讀你登入後本來就看得到的頁面；資料只存在這台電腦。一天跑幾次就好。</p>
   <script src="workbench.js"></script>
+  <script src="ig-core.js"></script>
   <script src="popup.js"></script>
 </body></html>

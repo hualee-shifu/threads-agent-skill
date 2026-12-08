@@ -2,7 +2,8 @@ const $ = (id) => document.getElementById(id);
 const status = (t, cls) => { $("status").textContent = t; $("status").className = cls || ""; };
 const HOME = "https://www.threads.com/", MATCH = "https://www.threads.com/*";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const lock = (on) => { for (const b of document.querySelectorAll("button:not(#last)")) b.disabled = on; };
+let igTab = null; // 眼前這個分頁是 IG Reels 才有值
+const lock = (on) => { for (const b of document.querySelectorAll("button:not(#last)")) b.disabled = on || (b.id === "ig" && !igTab); };
 const isThreads = (t) => !!(t && t.url && t.url.startsWith(HOME));
 chrome.runtime.onMessage.addListener((m) => { if (m && m.from === "threads-topics" && m.progress) status(m.progress, "run"); });
 
@@ -14,9 +15,9 @@ async function findTab() {
   const all = here.length ? here : await chrome.tabs.query({ url: MATCH });
   return all[0] || null;
 }
-const ping = async (id) => { try { return !!(await chrome.tabs.sendMessage(id, { to: "threads-topics-ping" })).ok; } catch (e) { return false; } };
-async function waitReady(id, tries) {
-  for (let i = 0; i < tries; i++) { if (await ping(id)) return true; await sleep(700); }
+const ping = async (id, to) => { try { return !!(await chrome.tabs.sendMessage(id, { to: to || "threads-topics-ping" })).ok; } catch (e) { return false; } };
+async function waitReady(id, tries, to) {
+  for (let i = 0; i < tries; i++) { if (await ping(id, to)) return true; await sleep(700); }
   return false;
 }
 // 分頁閒置太久、或擴充套件更新過，分頁會接不上：先補接，不行就自動重新整理那個分頁
@@ -79,9 +80,40 @@ chrome.storage.local.get("progress").then(async (s) => {
   const p = s.progress;
   if (p && p.running && Date.now() - p.at < 90000) return status(p.text, "run");
   if (p && p.running) { chrome.action.setBadgeText({ text: "" }); chrome.storage.local.remove("progress"); } // 分頁被關掉、中斷了
+  await igInit;
+  if (igTab) return status("這是一支 Instagram Reels，按下面「收這支 Reels」就會開始。");
   const t = await findTab();
   status(t ? "已找到 Threads 分頁，選下面其中一個就會開始。" : "還沒開 Threads 分頁——直接選下面其中一個，會幫你開。");
 }).catch(() => {});
+
+// ── IG 收進對標：只在眼前這個分頁是一支 Reels 時能按 ──
+const igInit = chrome.tabs.query({ active: true, currentWindow: true }).then(([t]) => {
+  igTab = t && t.url && IGC.parseReelUrl(t.url) ? t : null;
+  $("ig").disabled = !igTab;
+  $("ig-hint").textContent = igTab ? "會先讀這支的數字，再打開這個帳號的 Reels 分頁幾秒讀近期幾支當基準，讀完自己回到這支。" : "先打開一支 Instagram Reels，再按這裡。";
+}).catch(() => {});
+// 分頁閒置太久或擴充套件更新過會接不上：先補接，不行就重新整理
+async function igReady(tab) {
+  if (await ping(tab.id, "ig-reels-ping")) return;
+  status("IG 分頁接不上，重新接上中…", "run");
+  try { await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["workbench.js", "ig-core.js", "ig.js"] }); } catch (e) {}
+  if (await ping(tab.id, "ig-reels-ping")) return;
+  try { await chrome.tabs.reload(tab.id); } catch (e) {}
+  if (await waitReady(tab.id, 30, "ig-reels-ping")) return;
+  throw new Error("IG 分頁沒有回應。請重新整理那一頁後，再按一次。");
+}
+$("ig").onclick = async () => {
+  if (!igTab) return;
+  lock(true);
+  status("讀這支 Reels 的觀看數…", "run");
+  try {
+    await igReady(igTab);
+    const r = await chrome.tabs.sendMessage(igTab.id, { to: "ig-reels" });
+    if (r && r.ok) status(`這支讀到了。接著會打開 @${r.account} 的 Reels 分頁讀基準，讀完自己回來。\n結果看頁面右下角；可以關掉這個小視窗，但別關掉那個分頁。`, "run");
+    else status("失敗：" + ((r && r.error) || "沒有回應"), "bad");
+  } catch (e) { status(String(e.message || e), "bad"); }
+  lock(false);
+};
 
 // ── 連結工作台：貼一次連線字串，之後跑完直接送進去 ──
 const wbMsg = (m) => chrome.runtime.sendMessage({ to: "threads-topics-bg", ...m });

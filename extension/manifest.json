@@ -1,11 +1,11 @@
 {
   "manifest_version": 3,
-  "name": "Threads 找話題",
-  "version": "0.4.3",
-  "description": "在你自己登入的 Threads 分頁裡讀趨勢話題與對標帳號的貼文，跑完直接開一頁排好名的結果。資料只留在你的電腦。",
+  "name": "Threads／IG 對標",
+  "version": "0.5.0",
+  "description": "在你自己登入的 Threads／Instagram 分頁裡讀趨勢話題、對標帳號與 Reels 觀看數，整理好送進工作台。資料只留在你的電腦。",
   "action": {
     "default_popup": "popup.html",
-    "default_title": "Threads 找話題"
+    "default_title": "Threads／IG 對標"
   },
   "content_scripts": [
     {
@@ -28,6 +28,27 @@
         "content.js"
       ],
       "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://www.instagram.com/*"
+      ],
+      "js": [
+        "ig-hook.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "https://www.instagram.com/*"
+      ],
+      "js": [
+        "workbench.js",
+        "ig-core.js",
+        "ig.js"
+      ],
+      "run_at": "document_idle"
     }
   ],
   "permissions": [
@@ -35,7 +56,8 @@
     "scripting"
   ],
   "host_permissions": [
-    "https://www.threads.com/*"
+    "https://www.threads.com/*",
+    "https://www.instagram.com/*"
   ],
   "optional_host_permissions": [
     "http://127.0.0.1/*",

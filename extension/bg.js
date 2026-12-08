@@ -1,5 +1,5 @@
 importScripts("workbench.js");
-// 內容腳本不能自己開分頁，由這裡代開結果頁：開在發出請求的那個 Threads 分頁旁邊、同一個視窗。
+// 內容腳本不能自己開分頁，由這裡代開結果頁：開在發出請求的那個 Threads 分頁旁邊、同一個視窗。（IG 不開結果頁，沒連結就下載檔案）
 chrome.runtime.onMessage.addListener((m, sender) => {
   if (!(m && m.to === "threads-topics-bg" && m.open)) return;
   const o = { url: chrome.runtime.getURL("report.html#" + m.open), active: true };
@@ -12,10 +12,10 @@ chrome.runtime.onMessage.addListener((m) => {
   if (!(m && m.to === "threads-topics-bg" && typeof m.badge === "string")) return;
   chrome.action.setBadgeBackgroundColor({ color: "#d97757" });
   chrome.action.setBadgeText({ text: m.badge });
-  chrome.action.setTitle({ title: m.title || "Threads 找話題" });
+  chrome.action.setTitle({ title: m.title || "Threads／IG 對標" });
 });
 
-// 把結果送進本機工作台。網路請求放在這裡（不在 threads.com 的內容腳本裡），避免頁面的 CORS／混合內容限制。
+// 把結果送進本機工作台（Threads 與 IG 共用）。網路請求放在這裡（不在網站的內容腳本裡），避免頁面的 CORS／混合內容限制。
 async function wbFetch(conn, path, init, ms) {
   const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), ms || 15000);
   try {

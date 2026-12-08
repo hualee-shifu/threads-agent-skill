@@ -39,7 +39,14 @@
     if (outcome && outcome.ok) return { mode: "sent", note: "已送進工作台：" + (styleName || "目前風格") };
     return { mode: "fallback", note: explainFailure(outcome) + "，已改成下載檔案" };
   }
+  // 連結確認成功後要存的設定：同一個工作台沿用原本選的風格，換工作台就用它目前的風格
+  function promoteConn(pending, prev, stylesResp) {
+    if (!pending || !pending.origin || !pending.key || !stylesResp || !stylesResp.ok) return null;
+    const style = prev && prev.origin === pending.origin && prev.style ? prev.style : stylesResp.current || null;
+    const hit = style && Array.isArray(stylesResp.styles) ? stylesResp.styles.find((x) => x.id === style) : null;
+    return { origin: pending.origin, key: pending.key, style, ...(hit ? { styleName: hit.name } : {}) };
+  }
   const NO_STYLE = { ok: false, message: "請先在擴充套件選風格" };
-  const api = { NO_STYLE, parseConnect, originPattern, explainFailure, classifyResponse, decideDelivery };
+  const api = { NO_STYLE, parseConnect, promoteConn, originPattern, explainFailure, classifyResponse, decideDelivery };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.WB = api;
 })(typeof self !== "undefined" ? self : this);

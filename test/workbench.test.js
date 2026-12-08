@@ -36,13 +36,17 @@ test("classifyResponse 成功時保留完整內容", () => {
   assert.equal(r.current, "a"); assert.equal(r.styles[0].name, "甲");
 });
 // 載入真正的 bg.js（模擬 chrome 與 fetch）跑完整流程
-function loadBg(store, fetchImpl) {
+function loadBg(store, fetchImpl, granted = true) {
   const vm = require("node:vm"), fs = require("node:fs"), path = require("node:path");
   let handlers = [];
   const ctx = {
     importScripts() {}, WB, AbortController, setTimeout, clearTimeout, URL, fetch: fetchImpl, console,
     chrome: { runtime: { onMessage: { addListener: (f) => handlers.push(f) }, getURL: (x) => x }, tabs: {}, action: {},
-      storage: { local: { get: async () => store } } },
+      permissions: { onAdded: { addListener: (f) => (ctx.onAdded = f) }, contains: async () => granted },
+      storage: { local: {
+        get: async (k) => (k == null ? store : Object.fromEntries((Array.isArray(k) ? k : [k]).filter((x) => x in store).map((x) => [x, store[x]]))),
+        set: async (o) => { Object.assign(store, o); },
+        remove: async (k) => { for (const x of [].concat(k)) delete store[x]; } } } },
   };
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, "../extension/bg.js"), "utf8"), ctx);
   return (m) => new Promise((res) => { for (const h of handlers) if (h(m, {}, res) === true) return; });
@@ -64,4 +68,30 @@ test("bg：送出成功帶風格名稱", async () => {
   const send = loadBg({ wb: { origin: "http://127.0.0.1:1", key: "k", style: "alpha", styleName: "甲" } }, json(200, { ok: true, entry: {} }));
   const r = await send({ to: "threads-topics-bg", wbSend: { filename: "f.json", content: "{}" } });
   assert.equal(r.ok, true); assert.equal(r.styleName, "甲");
+});
+
+test("promoteConn：同工作台沿用原風格、換工作台用目前風格、連不上不存", () => {
+  const r = { ok: true, styles: [{ id: "a", name: "阿明" }, { id: "b", name: "小美" }], current: "b" };
+  const pend = { origin: "http://127.0.0.1:4321", key: "k" };
+  assert.deepEqual(WB.promoteConn(pend, null, r), { origin: pend.origin, key: "k", style: "b", styleName: "小美" });
+  assert.equal(WB.promoteConn(pend, { origin: pend.origin, style: "a" }, r).style, "a");
+  assert.equal(WB.promoteConn(pend, { origin: "http://127.0.0.1:9999", style: "a" }, r).style, "b");
+  assert.equal(WB.promoteConn(pend, null, { ok: false, status: 401 }), null);
+  assert.equal(WB.promoteConn(null, null, r), null);
+});
+
+test("bg：小視窗被權限詢問關掉，權限給了之後背景自己把連結存好", async () => {
+  const store = { wbPending: { origin: "http://127.0.0.1:4321", key: "k" } };
+  const send = loadBg(store, json(200, { ok: true, styles: [{ id: "g", name: "呱吉" }], current: "g" }));
+  const r = await send({ to: "threads-topics-bg", wbComplete: true });
+  assert.equal(r.ok, true);
+  assert.deepEqual(store.wb, { origin: "http://127.0.0.1:4321", key: "k", style: "g", styleName: "呱吉" });
+  assert.equal("wbPending" in store, false);
+});
+test("bg：沒給權限或連不上，不存連結、保留待完成", async () => {
+  const store = { wbPending: { origin: "http://127.0.0.1:4321", key: "k" } };
+  let r = await loadBg(store, json(200, { ok: true, styles: [], current: null }), false)({ to: "threads-topics-bg", wbComplete: true });
+  assert.equal(r.ok, false); assert.equal(r.pending, true); assert.equal(store.wb, undefined);
+  r = await loadBg(store, json(401, { ok: false }))({ to: "threads-topics-bg", wbComplete: true });
+  assert.equal(r.ok, false); assert.equal(r.status, 401); assert.equal(store.wb, undefined); assert.ok(store.wbPending);
 });

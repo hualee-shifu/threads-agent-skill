@@ -112,7 +112,8 @@
   function summary(reel, recent) {
     // 跟工作台同一個算法：扣掉這支和置頂（置頂多半爆過，會拉高基準），至少 3 支才算
     const vals = (recent || []).filter((r) => r.code !== reel.code && !r.pinned).map((r) => r.views);
-    const med = vals.length >= 3 ? median(vals) : null;
+    const m = vals.length >= 3 ? median(vals) : null;
+    const med = m > 0 ? m : null; // 平常都 0 觀看＝沒有基準
     return "這支 " + viewsLabel(reel.views) + "，" + (med === null ? "帳號近期的 Reels 不夠，沒有基準" : "帳號平常中位數 " + fmtViews(med) + "，約 " + (reel.views / med).toFixed(1) + " 倍");
   }
 

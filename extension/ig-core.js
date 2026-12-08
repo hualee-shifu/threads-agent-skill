@@ -110,8 +110,10 @@
   const viewsLabel = (n) => { const t = fmtViews(n); return t + (/[萬億]$/.test(t) ? "" : " ") + "次觀看"; };
   // 結果橫幅的那句話（不含交付狀態的前半句）
   function summary(reel, recent) {
-    const med = median((recent || []).filter((r) => r.code !== reel.code).map((r) => r.views));
-    return "這支 " + viewsLabel(reel.views) + "，" + (med === null ? "沒讀到帳號近期的 Reels" : "帳號近期中位數 " + fmtViews(med));
+    // 跟工作台同一個算法：扣掉這支和置頂（置頂多半爆過，會拉高基準），至少 3 支才算
+    const vals = (recent || []).filter((r) => r.code !== reel.code && !r.pinned).map((r) => r.views);
+    const med = vals.length >= 3 ? median(vals) : null;
+    return "這支 " + viewsLabel(reel.views) + "，" + (med === null ? "帳號近期的 Reels 不夠，沒有基準" : "帳號平常中位數 " + fmtViews(med) + "，約 " + (reel.views / med).toFixed(1) + " 倍");
   }
 
   const api = { ALPHABET, codeToMediaId, parseReelUrl, reelsTabUrl, isReelsTab, collectReels, collectFromText, recentOf, reelFromInfo, buildPayload, median, fmtViews, viewsLabel, summary, stamp };

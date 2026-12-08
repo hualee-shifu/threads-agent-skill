@@ -112,6 +112,8 @@ test("中位數與顯示用的數字", () => {
   assert.equal(IGC.viewsLabel(7691), "7,691 次觀看");
   assert.equal(IGC.viewsLabel(10902), "1.1 萬次觀看");
   const reel = { code: "SELF", views: 10000 };
-  assert.equal(IGC.summary(reel, [{ code: "SELF", views: 1 }, { code: "A", views: 7691 }]), "這支 1.0 萬次觀看，帳號近期中位數 7,691");
-  assert.equal(IGC.summary(reel, []), "這支 1.0 萬次觀看，沒讀到帳號近期的 Reels");
+  const rec = [{ code: "SELF", views: 1 }, { code: "P", views: 999999, pinned: true }, { code: "A", views: 2000 }, { code: "B", views: 5000 }, { code: "C", views: 3000 }];
+  assert.equal(IGC.summary(reel, rec), "這支 1.0 萬次觀看，帳號平常中位數 3,000，約 " + (reel.views / 3000).toFixed(1) + " 倍");
+  assert.equal(IGC.summary(reel, rec.slice(0, 4)), "這支 1.0 萬次觀看，帳號近期的 Reels 不夠，沒有基準");
+  assert.equal(IGC.summary(reel, []), "這支 1.0 萬次觀看，帳號近期的 Reels 不夠，沒有基準");
 });
